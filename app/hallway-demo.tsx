@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PixelScene } from "./pixel-scene";
 import { assignment, previewDoor } from "./demo-content";
 import { blockMs, dispatch, elapsed, litPools, loadRun, storageKey, type Action, type Run } from "./demo-state";
 
@@ -19,7 +20,7 @@ export default function HallwayDemo() {
         setReady(true);
       } catch {
         setReady(false);
-        setError("Saved progress could not be opened. Reload to try again.");
+        setError("Saved progress could not be opened. You can start a fresh demo.");
       }
     }
     function sync(event: StorageEvent) {
@@ -55,12 +56,12 @@ export default function HallwayDemo() {
         <p className="pool-count" aria-live="polite"><span className={pools ? "spark lit" : "spark"} />{pools} of 1 light pools lit</p>
       </header>
       <section className="corridor" aria-label="Library hallway">
-        <div className="window" aria-hidden="true" />
+        <div className="window" aria-hidden="true"><PixelScene scene="hills" /></div>
         <div className="lantern" aria-hidden="true" />
         <div className={pools ? "floor-pool lit" : "floor-pool"} aria-hidden="true" />
         <div className="doors">
           <button className={"door playable" + (run?.confirmed ? " widened" : "")} aria-pressed={door !== "preview" && (door === "assignment" || Boolean(run))} disabled={!ready} onClick={() => setDoor("assignment")}>
-            <span>COMP3411</span><strong>A* Search</strong><small>{run?.stage === "ending" ? "Complete" : run ? "Resume" : "Enter"}</small>
+            <span className={"study-art" + (run?.stage === "ending" ? " fully-open" : "")} aria-hidden="true"><PixelScene scene="study" /></span><span>COMP3411</span><strong>A* Search</strong><small>{run?.stage === "ending" ? "Complete" : run ? "Resume" : "Enter"}</small>
           </button>
           <button className="door preview" aria-pressed={door === "preview"} disabled={!ready} onClick={() => setDoor("preview")}>
             <span>Future assignment</span><strong>{previewDoor.title}</strong><small>Preview</small>
@@ -68,6 +69,17 @@ export default function HallwayDemo() {
         </div>
       </section>
       {error && <p className="error" role="alert">{error}</p>}
+      {!ready && error && <button className="action" onClick={() => {
+        try {
+          localStorage.removeItem(storageKey);
+          setRun(null);
+          setDoor(null);
+          setReady(true);
+          setError("");
+        } catch {
+          setError("Browser storage is unavailable. Allow site storage and try again.");
+        }
+      }}>Discard unreadable save and start fresh</button>}
       {!ready && !error && <p role="status">Opening the library…</p>}
       {ready && door === "preview" && (
         <section className="paper" aria-labelledby="preview-title">

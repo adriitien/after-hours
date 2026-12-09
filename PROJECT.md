@@ -40,3 +40,7 @@ Run with Node.js 24 using `npm install` then `npm run dev`. To check the product
 The three state and storage regression tests passed with simulated browser storage reloads. They cover the full flow, draft and quiz persistence, duplicate finish and retry after a failed save. The local environment could not resolve the npm registry, so dependency installation, production build and interactive browser verification remain pending.
 
 The local Git checkout is configured with the public repository as origin. Direct Git access could not resolve GitHub and the connected GitHub integration rejected writes, so the foundation is currently local.
+
+## Hallway artwork and save recovery
+
+The window shows original pixel hills, pines and a distant lit cottage with animated rain. The lantern flickers. Confirming the saved checkpoint opens a wider view into the amber study. The ending reveals the full study through the door. The floor pool still follows session completion. Reduced-motion mode keeps the weather and lighting still. An unreadable save offers an explicit fresh start scoped to this demo.

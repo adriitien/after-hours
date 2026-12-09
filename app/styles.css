@@ -41,3 +41,23 @@ input{accent-color:var(--amber)}
 .key{display:inline-block;margin-bottom:1.2rem;width:2rem;height:2rem;border:5px solid var(--amber);border-radius:50%;position:relative;box-shadow:0 0 1.5rem #f0be7570}
 .key:after{content:"";position:absolute;width:1.8rem;height:.35rem;background:var(--amber);left:1.4rem;top:.55rem;box-shadow:.65rem .38rem 0 -.08rem var(--amber)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+
+/* Original low-resolution scenery stays crisp as the hallway scales. */
+.window canvas,.study-art canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.window{overflow:hidden}
+.window::before,.window::after{content:"";position:absolute;inset:0;pointer-events:none}
+.window::before{background:repeating-linear-gradient(106deg,transparent 0 17px,#bbcfd340 18px,transparent 19px 28px);animation:rainfall 1s linear infinite}
+.window::after{background:linear-gradient(90deg,transparent 48%,#443d35 48% 52%,transparent 52%),linear-gradient(transparent 57%,#443d35 57% 60%,transparent 60%)}
+@keyframes rainfall{to{background-position:-29px 0}}
+.lantern{animation:lamplight 3s ease-in-out infinite alternate}
+@keyframes lamplight{to{filter:brightness(.77)}}
+.playable{position:relative;isolation:isolate;overflow:hidden}
+.study-art{position:absolute;inset:0;z-index:-1;clip-path:inset(0 0 0 97%);transition:clip-path .65s ease-out}
+.widened .study-art{clip-path:inset(0 0 0 39%)}
+.widened .fully-open{clip-path:inset(0)}
+.playable>span:not(.study-art),.playable>strong,.playable>small{justify-self:center;background:#211b16e8;padding:0 .5rem}
+@media(max-width:700px){
+  .window{left:8%;top:4%;width:27%;height:22%}
+  .doors{padding-top:6rem}
+}
+@media(prefers-reduced-motion:reduce){.window::before,.lantern{animation:none}}
