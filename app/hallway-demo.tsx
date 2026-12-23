@@ -1,11 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AssignmentPanel } from "./assignment-panel";
+import { accessDoor } from "./import-store";
+import type { RecordV1 } from "./import-model";
 import { PixelScene } from "./pixel-scene";
 import { assignment, previewDoor } from "./demo-content";
 import { blockMs, dispatch, elapsed, litPools, loadRun, storageKey, type Action, type Run } from "./demo-state";
 
 export default function HallwayDemo() {
+  const [personal, setPersonal] = useState<RecordV1 | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  function restoreAssignment() {
+    setLoading(true);
+    setFailed(false);
+    accessDoor(previewDoor.id).then(setPersonal).catch(() => setFailed(true)).finally(() => setLoading(false));
+  }
+  useEffect(restoreAssignment, []);
   const [run, setRun] = useState<Run | null>(null);
   const [ready, setReady] = useState(false);
   const [door, setDoor] = useState<"assignment" | "preview" | null>(null);
@@ -63,8 +75,9 @@ export default function HallwayDemo() {
           <button className={"door playable" + (run?.confirmed ? " widened" : "")} aria-pressed={door !== "preview" && (door === "assignment" || Boolean(run))} disabled={!ready} onClick={() => setDoor("assignment")}>
             <span className={"study-art" + (run?.stage === "ending" ? " fully-open" : "")} aria-hidden="true"><PixelScene scene="study" /></span><span>COMP3411</span><strong>A* Search</strong><small>{run?.stage === "ending" ? "Complete" : run ? "Resume" : "Enter"}</small>
           </button>
-          <button className="door preview" aria-pressed={door === "preview"} disabled={!ready} onClick={() => setDoor("preview")}>
-            <span>Future assignment</span><strong>{previewDoor.title}</strong><small>Preview</small>
+          <button className="door preview" aria-pressed={door === "preview"} onClick={() => setDoor("preview")}>
+            <span>{personal ? personal.course || "Personal" : "Future assignment"}</span>
+            <strong>{personal?.title ?? previewDoor.title}</strong><small>{personal ? "Open" : "Preview"}</small>
           </button>
         </div>
       </section>
@@ -81,13 +94,11 @@ export default function HallwayDemo() {
         }
       }}>Discard unreadable save and start fresh</button>}
       {!ready && !error && <p role="status">Opening the library…</p>}
-      {ready && door === "preview" && (
-        <section className="paper" aria-labelledby="preview-title">
-          <h2 id="preview-title">{previewDoor.title}</h2>
-          <p>This assignment is a preview. A* Search is available across the hall.</p>
-          <button className="action" onClick={() => setDoor("assignment")}>Open A* Search</button>
-        </section>
-      )}
+      <div hidden={door !== "preview"}>
+        {loading ? <p>Loading assignment…</p> : failed ?
+          <p role="alert">Could not open your assignment. <button className="action" onClick={restoreAssignment}>Retry</button></p> :
+          <AssignmentPanel saved={personal} onSave={setPersonal}/>}
+      </div>
       {ready && door !== "preview" && (door === "assignment" || run) && (
         <section className="paper" aria-live="polite">
           {!run && <>

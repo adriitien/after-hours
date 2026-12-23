@@ -46,3 +46,31 @@ A headless Chrome playthrough against the production server verified that the pr
 ## Hallway artwork and save recovery
 
 The window shows original pixel hills, pines and a distant lit cottage with animated rain. The lantern flickers. Confirming the saved checkpoint opens a wider view into the amber study. The ending reveals the full study through the door. The floor pool still follows session completion. Reduced-motion mode keeps the weather and lighting still. An unreadable save offers an explicit fresh start scoped to this demo.
+
+## Assignment document import — proposed next milestone
+
+The hallway demo is complete. This section describes planned work. Keep the A* door playable throughout. Use the existing second door (`logic-study`) for one personal assignment. Keep its preview when empty and offer **Import assignment** inside that panel.
+
+### Import and review
+
+1. Choose a brief and a separate rubric, or select **Rubric included in brief**. Start with text-based PDFs and a paste option for each section. Extract pages in the browser with PDF.js. Keep files in memory and make no external uploads or model calls.
+2. Show the source page beside editable text. Let the user select pages for the brief and rubric, including overlapping ranges. Flag empty pages and warn that tables may lose column order. Allow manual correction or pasted text for scans, locked files or extraction failures. Keep the other document intact on retry.
+3. Enter a title, optionally record the course and due date, and check the brief for deliverables and submission rules. Preserve the full rubric text including grade bands. Let the user mark criteria and enter marks or percentages manually with source page references. Warn about inconsistent totals when a total is known. Never infer missing marks.
+4. Require a title, non-empty brief and rubric and separate review confirmations. Editing a section clears its confirmation. Preview the door label and choose **Save to door**. Cancel discards the in-memory draft. Explain that refreshing before saving loses edits.
+5. Reopen the door to read the reviewed brief and rubric or edit a copy. Require explicit confirmation before replacing a saved assignment. Import alone creates no session, checkpoint, light pool or door movement. Personal focus sessions, AI feedback, OCR and DOCX support are later work.
+
+### Implementation order and checks
+
+- Define a reviewed assignment with a stable assignment ID, door ID, metadata, reviewed sections, filenames and page references, criteria and revision. Keep the draft separate. Test validation and review resets with pasted text first.
+- Add a browser-only PDF reader returning page-numbered text and warnings. Test separate PDFs, a combined PDF, a split rubric table and a scanned page.
+- Build the review panel and persist the reviewed record and door binding together in one versioned IndexedDB transaction. Store no original files. Explain that saves stay in this browser profile and can be lost if site data is cleared. On failure keep edits available for retry and the prior record intact.
+- In `app/hallway-demo.tsx`, load the binding independently of the demo run. Prefer explicit door selection over automatic A* resume. Keep imported data independent of demo localStorage recovery. Show a retry option on read errors.
+- Verify cancel, failed save, double save, edit, replacement and reload. Check the second door restores the reviewed text while an existing A* run retains its stage and pool count. Run the original demo checks, `npm test` and `npm run build`.
+
+## Assignment import implementation — 23 December 2026
+
+The second door now accepts separate or combined PDFs and pasted text. Select pages, compare a page preview with editable text, confirm each section and save to IndexedDB. Switching doors keeps the draft mounted. Reloading discards unsaved changes. Saved assignments retain text and source references only. Reattach PDFs to view original pages during a later edit. Criterion entry is manual and optional. The second door is for reading and editing, with personal sessions still pending.
+
+The npm registry was unreachable. The local browser distribution of pdfjs-dist 5.6.205 is included under public/pdfjs with its Apache licence. Update the main module and worker together. No external PDF service is used.
+
+All six tests and the production build passed. Chrome timed out reaching the loopback server, so the browser check used Playwright routing to serve the production HTML and assets from disk. A generated two-page PDF yielded separate brief and rubric text after page selection. Verified save, separate rubric upload during editing, cancel and reload with the A* session preserved. Live server delivery, scanned documents, complex tables and storage failures still need browser verification.
