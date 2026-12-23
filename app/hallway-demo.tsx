@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { progress } from "./checkpoints";
 import { totals } from "./focus";
 import { AssignmentPanel } from "./assignment-panel";
-import { accessDoor } from "./import-store";
+import {profile} from "./learning";
+import { accessDoor, learning } from "./import-store";
 import type { RecordV1 } from "./import-model";
 import { PixelScene } from "./pixel-scene";
 import { assignment, previewDoor } from "./demo-content";
@@ -24,6 +25,15 @@ export default function HallwayDemo() {
   const [ready, setReady] = useState(false);
   const [door, setDoor] = useState<"assignment" | "preview" | null>(null);
   const [error, setError] = useState("");
+  const [dates,setDates]=useState<number[]>([]);
+  useEffect(()=>{
+    if(!personal)return;
+    let live=true;
+    const refresh=()=>learning(personal).then(data=>{if(live)setDates(profile(data.attempts).map(x=>x.due))}).catch(()=>{if(live)setDates([])});
+    refresh();
+    window.addEventListener("learning-change",refresh);
+    return ()=>{live=false;window.removeEventListener("learning-change",refresh)};
+  },[personal]);
   const [now, setNow] = useState(0);
 
   useEffect(() => {
@@ -86,7 +96,7 @@ export default function HallwayDemo() {
           <button className={"door preview" + (personal ? " playable" : "") + (openness ? " widened" : "")} aria-pressed={door === "preview"} onClick={() => setDoor("preview")}>
             {personal && <span className="study-art" style={{clipPath: "inset(0 0 0 " + 100 * (1 - openness) + "%)"}} aria-hidden="true"><PixelScene scene="study" /></span>}
             <span>{personal ? personal.course || "Personal" : "Future assignment"}</span>
-            <strong>{personal?.title ?? previewDoor.title}</strong><small>{planned && percent + "% · "}{personal?.focus?.active ? personal.focus.active.since === null ? "Paused" : "In focus" : personal ? "Open" : "Preview"}</small>
+            <strong>{personal?.title ?? previewDoor.title}</strong><small>{planned && percent + "% · "}{personal?.focus?.active ? personal.focus.active.since === null ? "Paused" : "In focus" : personal ? "Open" : "Preview"}{personal&&dates.some(d=>d<=now)&&" · Revision due"}</small>
           </button>
         </div>
       </section>

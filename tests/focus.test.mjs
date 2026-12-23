@@ -66,3 +66,10 @@ test("manual checks are reversible and independent of session history", async ()
   assert.equal(progress(reopened.plan).percent,0);
   assert.equal(transition(reopened,{type:"plan",action:{type:"remove",id:"a"}},4).plan.length,0);
 });
+
+test("recap retains checkpoint even without confirmation",()=>{
+ const planned=transition(initial,{type:"plan",action:{type:"add",items:[{id:"p",label:"Plan",complete:false}]}},0);
+ const ended=transition(transition(planned,{...start,checkpointId:"p"},1),{...finish,confirmed:false},2);
+ assert.equal(ended.focus.history[0].checkpointId,"p");
+ assert.equal(ended.plan[0].complete,false);
+});

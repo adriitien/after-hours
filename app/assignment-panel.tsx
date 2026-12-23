@@ -1,3 +1,4 @@
+import { TutorPanel } from "./tutor-panel";
 import { ReviewPanel } from "./review-panel";
 import { PlanReview } from "./plan-review";
 import { useEffect, useRef, useState } from "react";
@@ -34,6 +35,7 @@ function provenance(s: Draft[Part]) {
 export function AssignmentPanel({ saved, onSave, now }: { now: number;
   saved: RecordV1 | null; onSave: (record: RecordV1) => void;
 }) {
+  const [library,setLibrary]=useState<{id:string;works:import("./reviewer").Work[]}>();
   const [reviews,setReviews]=useState<import("./reviewer").Result[]>([]);
   const [results,setResults]=useState<import("./reviewer").Result[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -57,8 +59,9 @@ export function AssignmentPanel({ saved, onSave, now }: { now: number;
     {saved ? <>
       <p>{saved.course} {saved.due && " · Due " + saved.due.replace("T", " ")}</p>
       {!saved.focus?.active && <PlanReview key={saved.id+saved.revision} record={saved} onSave={onSave} busy={busy} setBusy={setBusy}/>}
-      <ReviewPanel key={"review"+saved.id} record={saved} busy={busy} setBusy={setBusy} onResults={setResults} onHistory={setReviews}/>
+      <ReviewPanel key={"review"+saved.id} record={saved} busy={busy} setBusy={setBusy} onResults={setResults} onHistory={setReviews} onLibrary={setLibrary}/>
       <FocusPanel reviews={reviews} results={results} key={saved.id} record={saved} now={now} onSave={onSave} busy={busy} setBusy={setBusy}/>
+      <TutorPanel works={library?.id===saved.id?library.works:[]} record={saved} key={"tutor"+saved.id} now={now} busy={busy} setBusy={setBusy}/>
       {(["brief","rubric"] as const).map(part => <div key={part}>
         <h3>{part === "brief" ? "Assignment brief" : "Marking rubric"}</h3>
         <small>{provenance(saved[part])}</small>
@@ -97,7 +100,7 @@ export function AssignmentPanel({ saved, onSave, now }: { now: number;
   }
   async function save() {
     if (busy || issues(d).length) return;
-    if (replace && !confirm("Replace this assignment and delete its saved text, work revisions, reviews and focus history?")) return;
+    if (replace && !confirm("Replace this assignment and delete its saved text, work revisions, reviews, practice cards and focus history? Concept names and recall statistics stay.")) return;
     setBusy(true);
     try {
       const record = prepare(d, previewDoor.id, saved, replace);

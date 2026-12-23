@@ -3,7 +3,7 @@ import type { RecordV1 } from "./import-model";
 
 type Session = { checkpointId?: string; id: string; goal: string; started: number; banked: number; since: number | null };
 type Outcome = { done: string; next: string; confirmed: boolean };
-type Completion = Outcome & { id: string; goal: string; started: number; finished: number; duration: number };
+export type Completion = Outcome & { checkpointId?:string; id: string; goal: string; started: number; finished: number; duration: number };
 export type Focus = { active?: Session; history: Completion[] };
 export type FocusAction =
   | { type: "plan"; action: PlanAction }
@@ -50,7 +50,7 @@ export function transition(record: RecordV1, action: FocusAction, now: number): 
       ? changePlan(plan, {type:"check", id:active.checkpointId, complete:true})
       : record.plan;
     return update({history: [...history, {
-      id: active.id, goal: active.goal, started: active.started, finished: now, duration: elapsed,
+      id: active.id, checkpointId: active.checkpointId, goal: active.goal, started: active.started, finished: now, duration: elapsed,
       done: action.done.trim(), next: action.next.trim(), confirmed: action.confirmed
     }]}, updated);
   }

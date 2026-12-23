@@ -8,7 +8,8 @@ import {importWork} from "./work-import";
 function results(entries:Entry[],work?:Work){
   return entries.flatMap(e=>"result" in e && e.workId===work?.id?[e.result]:[]);
 }
-export function ReviewPanel({record,busy,setBusy,onResults,onHistory}:{
+export function ReviewPanel({record,busy,setBusy,onResults,onHistory,onLibrary}:{
+  onLibrary:(library:{id:string;works:Work[]})=>void;
   record:RecordV1;busy:boolean;setBusy:(v:boolean)=>void;onResults:(rows:Result[])=>void;onHistory:(rows:Result[])=>void
 }){
   const [entries,setEntries]=useState<Entry[]>([]);
@@ -24,6 +25,7 @@ export function ReviewPanel({record,busy,setBusy,onResults,onHistory}:{
     return ()=>{live=false;controller.current?.abort()};
   },[record.id]);
   const versions=useMemo(()=>entries.flatMap(e=>"work" in e?[e.work]:[]).sort((a,b)=>b.created-a.created),[entries]);
+  useEffect(()=>onLibrary({id:record.id,works:versions}),[record.id,versions,onLibrary]);
   const work=versions.find(w=>w.id===selected)??versions[0];
   const previous=versions[versions.indexOf(work)+1];
   const items=useMemo(()=>targets(record),[record]);
@@ -120,8 +122,8 @@ export function ReviewPanel({record,busy,setBusy,onResults,onHistory}:{
             {[row.rule,row.work].map((p,i)=>p&&<details key={i}><summary>{p.where}</summary><p className="document">{p.text}</p></details>)}
           </article>;
         })}
-        <button onClick={()=>{if(confirm("Delete all saved work and reviews for this assignment?"))void run(async()=>{
-          await journal(record,undefined,true);setEntries([]);
+        <button onClick={()=>{if(confirm("Delete all saved work and reviews including practice cards for this assignment? Concept names and recall statistics stay."))void run(async()=>{
+          await journal(record,undefined,true);setEntries([]);window.dispatchEvent(new Event("practice-clear"));
         })}}>Delete review history</button>
       </>}
     </fieldset>

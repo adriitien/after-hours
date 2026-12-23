@@ -120,6 +120,7 @@ export function FocusPanel({reviews,results,record, now, onSave, busy, setBusy}:
         <strong>{last.confirmed ? "Reached" : "In progress"} · {last.goal}</strong>
         <p className="document">{last.done}</p>
         {reviews.filter(r=>r.session===last.id).map((r,i)=><p key={i}>Review · {r.target.label} · {r.action}</p>)}
+        <a href="#practice" onClick={()=>{document.querySelector<HTMLDetailsElement>("#practice")!.open=true}}>Test my understanding</a>
         {last.next && <p className="document">Next · {last.next}</p>}
       </article>}
       {plan.length > 0 && <p>Choose Focus beside a checkpoint to work on it, or start a separate goal below.</p>}

@@ -1,0 +1,90 @@
+const assert=require("node:assert/strict");
+exports.response=(fields)=>{
+ if(fields.concept)return {source:fields.source.enum[0],concept:"Guards",question:"Why check first?",hint:"Consider empty input",stronger:"Trace the first branch",answer:"Return early",follow:"What changes for one item?",solution:"Division is safe"};
+ if(fields.grade)return {grade:"correct",feedback:"Good trace",mistake:"none"};
+ if(fields.explanation)return {source:fields.source.enum[0],explanation:"Here is the guard."};
+};
+exports.verify=async(p,click)=>{
+ const desk=p.locator("#practice");
+ const wait=text=>desk.getByText(text,{exact:false}).first().waitFor();
+ const answer=async()=>{
+  await p.getByLabel("Your reasoning").fill("Return before division");
+  await click("Check answer");
+  await wait("Good trace");
+ };
+ await p.getByText("Test my understanding").click();
+ await p.getByLabel("Include saved work").selectOption({index:1});
+ await click("Generate question");
+ await wait("Why check first?");
+ await click("Next hint");
+ await wait("Consider empty input");
+ await p.reload();
+ await p.locator(".door.preview").press("Enter");
+ await desk.locator("summary").click();
+ await wait("Consider empty input");
+ await click("Next hint");
+ await click("Reveal explanation");
+ await wait("test.py");
+ await answer();
+ await wait("Awaiting independent recall");
+ await click("Try follow-up");
+ await wait("What changes for one item?");
+ await answer();
+ await wait("1 scored observation");
+ await click("Dispute assessment");
+ await wait("Awaiting independent recall");
+ await click("Practise again");
+ await answer();
+ await wait("1 scored observation");
+ await p.getByLabel("Practice mode").selectOption("Tutor");
+ await p.getByLabel("Ask about").fill("Why?");
+ await click("Explain with Qwen");
+ await wait("Here is the guard.");
+ for(const mode of ["Oral defence","Exam"]){
+  await p.getByLabel("Practice mode").selectOption(mode);
+  await click("Generate question");
+  await wait(mode+" · Explain reasoning");
+ }
+ assert.equal(await p.locator(".checkpoints input[type=checkbox]").first().isChecked(),false);
+ await p.clock.setFixedTime(new Date(Date.now()+2*86400000));
+ await p.locator(".door.preview").getByText(/Revision due/).waitFor();
+ await click("Choose for revision");
+ await click("Recall saved question");
+ await p.getByLabel("Your reasoning").waitFor();
+ p.on("dialog",dialog=>dialog.accept());
+ await p.locator(".review > summary").click();
+ await click("Delete review history");
+ await wait("1 scored observation");
+ await p.getByLabel("Saved practice").waitFor({state:"detached"});
+ await click("Replace assignment");
+ await p.getByLabel("Assignment title").fill("New topic");
+ for(const field of await p.locator("textarea").all())await field.fill("Replacement");
+ for(const box of await p.getByLabel(/I checked/).all())await box.check();
+ await click("Save to door");
+ await desk.locator("summary").click();
+ await wait("1 scored observation");
+ assert.equal(await p.getByLabel("Saved practice").count(),0);
+ await click("Clear learning profile");
+ await desk.getByText(/scored observation/).waitFor({state:"detached"});
+ console.log("Practice, hints, follow-up, dispute, due indicator, deletion and cross-assignment profile passed");
+};
+
+exports.live=async(p,click)=>{
+ const desk=p.locator("#practice");
+ await p.getByText("Test my understanding").click();
+ await p.getByLabel("Include saved work").selectOption({index:1});
+ await p.getByLabel("Concept (optional)").fill("How does the mean function guard against division by zero?");
+ const check=async selector=>{
+  await desk.locator(selector+", [role=alert]").first().waitFor({timeout:375000});
+  if(await desk.getByRole("alert").count())throw Error(await desk.getByRole("alert").innerText());
+ };
+ await click("Generate question");
+ await check("article h3");
+ console.log(await desk.locator("article h3").innerText());
+ await p.getByLabel("Your reasoning").fill("Empty lists are falsy, so the early return gives zero before dividing by the length.");
+ await click("Check answer");
+ await check("article strong");
+ console.log(await desk.locator("article").first().innerText());
+ assert.match(await desk.locator("article").first().innerText(),/test\.py/);
+ assert.equal(await p.locator(".checkpoints input[type=checkbox]").first().isChecked(),false);
+};
