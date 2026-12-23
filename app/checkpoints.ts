@@ -1,4 +1,4 @@
-export type Checkpoint = { id: string; label: string; complete: boolean };
+export type Checkpoint = { id: string; label: string; complete: boolean; detail?: import("./planner").Task & { unit: "marks" | "%" } };
 export type PlanAction =
   | { type: "add"; items: Checkpoint[] }
   | { type: "check"; id: string; complete: boolean }

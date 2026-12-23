@@ -13,6 +13,7 @@ export function FocusPanel({record, now, onSave, busy, setBusy}: {
   busy: boolean; setBusy: (value: boolean) => void;
 }) {
   const plan = record.plan ?? [];
+  const ready = plan.find(t=>!t.complete && t.detail && t.detail.after.every(id=>!plan.some(x=>x.id===id && !x.complete)));
   const {count, percent} = progress(plan);
   const [label, setLabel] = useState("");
   const exists = (value: string) => plan.some(item => item.label.toLowerCase() === value.trim().toLowerCase());
@@ -68,7 +69,12 @@ export function FocusPanel({record, now, onSave, busy, setBusy}: {
       {plan.map(item => <div key={item.id} className="checkpoint-row">
         <label><input type="checkbox" checked={item.complete} disabled={!!active}
           onChange={e => apply({type:"plan",action:{type:"check",id:item.id,complete:e.target.checked}})}/>
-          {item.label}
+          {item.id===ready?.id && <strong>Suggested next · </strong>}{item.label}
+          {item.detail && <small className="task-info">{item.detail.minutes} min · {["","Easy","Medium","Hard"][item.detail.difficulty]}
+            {item.detail.score!==null && " · "+item.detail.score+" "+item.detail.unit}
+            {" · "+item.detail.source+" at acceptance · "+item.detail.quote}
+            {plan.filter(x=>!x.complete && item.detail?.after.includes(x.id)).map(x=><span key={x.id}> · After {x.label}</span>)}
+          </small>}
         </label>
         {!active && <>
           {!item.complete && <button className="action" aria-label={"Focus on " + item.label}

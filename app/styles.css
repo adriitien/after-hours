@@ -91,3 +91,7 @@ input{accent-color:var(--amber)}
 .checkpoint-row label:has(input:checked){color:#b8dddc;text-decoration:line-through}
 .checkpoint-row .remove{background:none;color:var(--muted);border:none;text-decoration:underline;padding:.55rem}
 .checkpoint-row .action{margin:0}
+.planner summary{cursor:pointer;color:#b8dddc}
+.planner article{border-top:1px solid #605043;padding:1rem 0;margin:1rem 0}
+.planner label,.task-info{display:block;margin:.6rem 0}
+.planner button{margin:.35rem .5rem .35rem 0}

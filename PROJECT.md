@@ -90,3 +90,84 @@ Open Create a checkpoint plan in the saved assignment panel. Add a copy of the e
 Use Focus beside an unfinished checkpoint to link it to a session. Confirming that goal at finish saves the recap and completes the checkpoint together. Separate goals do not change the plan. Outside sessions, checking, reopening or removing items updates progress without creating time or history. Replacing an assignment clears its plan. Reaching 100% reveals the full study and leaves the plan editable.
 
 The production build and all ten automated tests passed. Chrome with routed production assets verified adding a criterion and custom task, linked completion, 50% after reload, 100% on manual completion and returning to 50% after reopening a task.
+
+## Assignment analysis and planning - first implementation, 23 December 2026
+
+Open **Analyse assignment & plan checkpoints** on the saved personal door outside a session. Choose rules or local AI explicitly. Drafts live in memory. Changing the saved revision, editing the assignment or refreshing discards the draft. Acceptance appends unfinished checkpoints in recommended order in one revision-checked IndexedDB write. Existing IDs, history and equal-weight progress rules remain intact. More checkpoints can reduce the displayed percentage. Dependencies guide recommendations and allow manual overrides. Quotes refer to the text at acceptance.
+
+- Rules split sentences and lines, classify candidates by patterns and propose rough durations and dependencies. Review the first 40 candidates at most. Tables, wrapped lines, grade bands and duplicate content require manual review.
+- Local AI targets a locally installed Ollama qwen3.5:4b-q4_K_M via browser requests to 127.0.0.1:11434. Run the app on localhost and use a local model. No hosted fallback or automatic downloads. Only reviewed text and criteria are sent. Model availability, browser permissions and memory may limit this path. Reject inputs above 5500 JSON bytes and limit output to 24 tasks. Long-document processing remains open.
+- Validate model structure, source substrings after whitespace normalisation, unique labels, numeric ranges and acyclic dependencies. Quote matching cannot establish correct interpretation or coverage. Scores are tentative single explicit mark or percent matches in criterion quotes. Check for repeated marks. Estimates are editable heuristics or model suggestions. No learned personal estimates or embeddings yet.
+- Width-eight beam search explores prerequisite-compatible sequences using weighted completion time and a late penalty. Difficulty and marks raise priority. The due date assumes continuous work starting now. The saved order is static. Suggested next skips completed tasks and outstanding prerequisites.
+
+Verification: npm test passed 15/15 and npm run build passed after moving the old generated .next cache aside. Headless Chrome using routed production assets and a simulated unavailable model verified paste import, fallback, editing, acceptance, linked session completion and 1/3 progress after reload. Model protocol tests used mocked responses. No live Ollama service was available. Before closing this milestone, verify live inference against representative assignments, evaluate omissions and incorrect links, and address long documents.
+
+### Qwen3.5 local integration - 23 December 2026
+
+Confirmed the local qwen3.5:4b-q4_K_M manifest and six layer sizes. The planner requests structured output with thinking off and releases the model after inference to reduce idle memory use. The 8192-token context remains unbenchmarked. All 15 automated tests passed. Run node tests/live-ollama.mjs from the project directory with Ollama open for a synthetic A* assignment check. It checks structure, quote matching, prerequisites and five expected evidence fragments. Workspace requests to the desktop server and a temporary loopback instance timed out before inference. The temporary instance was stopped. Less than 1 GiB of system memory was available during testing. Live quality and speed remain unverified.
+
+### First live sample - 23 December 2026
+
+The user ran Qwen3.5 locally in 100.589 seconds. All five evidence fragments appeared, but both graded qualities were classified as constraints. Updated the prompt and added a conservative correction for matched rubric quotes ending in explicit marks. The live check now verifies both weights and the word limit, prints scores and announces the wait. All 16 automated tests and typecheck passed. The corrected path has been tested with the observed quotes, pending a fresh live run. Long assignments and performance remain open.
+
+### Long documents and rubric tables - 23 December 2026
+
+The 5500-byte limit now applies per request. Larger inputs split into sequential sections, preserving reviewed text and preferring sentence or line boundaries. Optional manual hints accompany the final section only when space permits. Each section has a six-minute timeout and at most 24 AI tasks. Show section progress and allow cancellation. Keep the model warm between sections for up to two minutes and request unloading after the last. Use 4096 context for small requests, 8192 otherwise. Merge exact repeated evidence and labels, remap dependencies and ask for cross-section review. Late failure currently requires a retry. Long jobs may take many minutes. New latency is unmeasured.
+
+For simple labelled marks tables, propose trailing numeric scores only if they sum to the explicit table total and agree with any reviewed total. These are draft suggestions. Rules prioritise weighted criteria and submission obligations across the document before the 40-item cut. Beam search uses bit sets and the editor only renders prerequisites for the expanded row.
+
+17 tests passed including mocked multi-section requests, Unicode boundaries, cancellation and rubric totals. Production build passed. Tested the local 14-page COMP3411 assignment using pypdf text and page 11 for the rubric, without adding the document to Git. Ten model payloads prepared, no live model run on this file. Rules surfaced the oral discussion, ZIP and notebook. Headless Chrome with routed production assets confirmed seven weights (2, 2, 2, 2, 6, 6, 5), 39 prerequisite choices and a saved 0/40 plan after reload. This verifies integration, not the quality of every proposed task. Still need live timing, classification and cross-section dependency evaluation.
+
+### Second live sample and coverage recovery - 23 December 2026
+
+The second local request finished in about one minute. Its two rows mentioned A* and PDF only in labels and omitted report clarity. The evidence test correctly failed. Added a deterministic pass for short explicit instructions and marked rubric lines, independent of the model prompt. It separates merged work and checks when a label contains the action, and expands unique partial rubric quotes. Rule contributions and split labels are visible during review. The CLI reports combined coverage. This is heuristic and may miss paraphrases or add overlapping work.
+
+Replaying the two observed rows recovered five source items including both scores and an unweighted word limit. All 19 tests and production build passed after moving aside the stale Next cache. A fresh live run of the revised planner remains pending.
+
+### Third live sample - 23 December 2026
+
+The user reported 87.153 seconds, five supported quotes, both scores and zero rule additions. The earlier test missed an incorrect constraint label on the A* implementation. The planner now reclassifies exact positive instructions with no recognised restriction language and marks the correction for review. The sample check requires one correctly typed and weighted row per expected item, including the PDF deliverable. A replay with the observed labels and quotes passed, as did all 20 automated tests and TypeScript. No new live model inference was performed. Real multi-section AI quality is still unverified.
+
+### Full COMP3411 benchmark - 23 December 2026
+
+Run node tests/live-comp3411.mjs with Ollama running. Add --dry-run for offline checks. The default PDF is COMP3411_Assgn2 (1).pdf in Downloads. An optional path overrides it. Uses bundled PDF.js for text, separates Table 6 and checks lossless section splitting. Node may print a legacy build advisory. No PDF or response file is written. Live mode shows progress, raw AI evidence, rules and combined coverage. The workspace could not reach desktop Ollama (ETIMEDOUT), so full live inference is pending.
+
+Offline checks passed for 14 pages and ten sections. The initial 40-item shortlist excluded implementation work. Now prioritise action verbs and use shared terms to suggest relevant prerequisites instead of attaching all work to every criterion. A single ZIP is linked to notebook and artefact preparation before portal upload, respecting existing paths. Verified 40 ordered checkpoints, 13 suggested links, seven weights totalling 25 and five submission checks including the oral. Links need human review. All 21 automated tests and typecheck passed.
+
+### Full live failure and passage references - 23 December 2026
+
+The desktop run took 1823 seconds. Of 93 model rows, 68 had unmatched quotes. Raw model evidence covered two of five submission checks, combined evidence all five. Seven criteria totalled 25. Validation stopped ordering before search, leaving 107 unordered checkpoints. The console summary does not identify the cause of each mismatch.
+
+The local request now uses section-local numbered passages. The model selects an integer and the app retrieves the source and original text, rejecting invalid IDs. A valid reference guarantees text provenance only. Check that each selected passage actually supports the task. The Node benchmark accepts --quick for a single request with selected submission lines and Table 6 and prints label/evidence pairs. It checks raw selection coverage separately from the combined result. This targeted sample cannot establish full-document recall.
+
+22 automated tests, production build, both offline PDF checks and a simulated quick run passed. The full input still takes ten requests. The workspace timed out reaching desktop Ollama. Live speed and relevance with passage IDs remain unverified.
+
+### Focused local analysis - 23 December 2026
+
+Fast local analysis ranks passages from the full document by submission obligations, limits, graded criteria and action verbs. It sends one selection (normally up to 20 passages in 4000 bytes) to the local model with a 12-task schema and a 1200-token generation cap. A confirmed marks table is handled in code. Rules still check the full text. The user can choose all-section analysis when details matter. Passage selection can omit requirements and is not a guarantee of coverage.
+
+The COMP3411 focused benchmark (node tests/live-comp3411.mjs --focused) selected 20 passages in 3026 bytes including all five submission checks. The offline benchmark passed, as did 23 automated tests, typecheck and the production build. Headless Chrome using local production assets and a simulated Ollama response verified one chat request, plan acceptance and linked completion at 1/3 after reload. The live focused request timed out connecting to localhost from this workspace. No live speedup or accuracy result yet.
+
+### Focused response handling - 23 December 2026
+
+Desktop Ollama completed a focused request in 2m40s (HTTP 200, 770 generated tokens). The previous parser rejected the response and did not retain its body. The exact failure is unknown. Now distinguish malformed JSON, missing task lists, bad fields and invalid passage references. Keep valid rows and resolve links by original position. Report skipped rows and discarded dependency links in the UI and benchmarks without logging private response text in errors.
+
+All 25 tests, typecheck, production build and offline focused checks passed. A simulated response with invalid evidence and dependencies yielded 15 ordered tasks and zero unmatched quotes with review warnings. The live retry from this workspace timed out reaching Ollama. Desktop confirmation remains pending.
+
+### Focused desktop result and plan preferences - 23 December 2026
+
+The desktop run completed in 219 seconds. All 12 AI evidence references resolved and 24 tasks were ordered. Raw selection covered two of five submission checks. The combined plan covered all five and all 25 marks. Eight prerequisite warnings, premature rubric reviews, skipped implementation overviews and false maximum constraints remained.
+
+Focused mode now calculates links locally instead of requesting prerequisite numbers. Prefer numbered task introductions and recover skipped explicit numbered instructions when paired with a table row. Link relevant builds to tests and work to table reviews before packaging. Ignore technical maxima without submission units in rule extraction. The revised focused selection passed offline checks for task introductions 1–3 and all five submission items. The changed model request has only been simulated.
+
+Hide AI-use restrictions in generated plans defaults on as a personal browser preference. Filter recognised prohibition language from a planning copy and generated suggestions. Preserve original notices, existing plans, manual edits and separate disclosure instructions. Wording detection is heuristic and does not establish institutional policy.
+
+28 automated tests, TypeScript and production build passed. Chrome with simulated Ollama verified the preference was enabled, an example prohibition was excluded from the request and the accepted plan survived linked session completion and reload.
+
+### Assignment analysis and planning prototype handoff - 23 December 2026
+
+The full desktop run completed in 1218 seconds. All 87 returned model rows cited real passages. The model covered three of five selected submission checks and the combined draft covered all five. Seven criteria totalled 25 marks. All 94 checkpoints were ordered, but 380 edges, 42 prerequisite warnings and ten low-value opening suggestions made review difficult. Evidence matching alone cannot establish semantic accuracy.
+
+Both modes now calculate prerequisite links locally. Table reviews use task numbers and shared words instead of linking every review to all work. Unlinked reviews wait while requirements are ready. Common administrative suggestions are filtered, with original material retained. The benchmark uses the same default AI restriction preference as the panel. Tests replayed the ten observed opening labels and checked sparse numbered links. 30 tests, typecheck, production build and offline PDF checks passed. This last revision has not been rerun live.
+
+Personal prototype milestone complete for handoff. Use fast local analysis for normal review. Estimates remain heuristic and users should review coverage, meaning and order before acceptance. No embeddings or personal regression model have been trained. Live evaluation of student work is a separate milestone.

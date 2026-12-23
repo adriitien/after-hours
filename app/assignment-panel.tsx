@@ -1,3 +1,4 @@
+import { PlanReview } from "./plan-review";
 import { useEffect, useRef, useState } from "react";
 import { FocusPanel } from "./focus-panel";
 import { previewDoor } from "./demo-content";
@@ -52,6 +53,7 @@ export function AssignmentPanel({ saved, onSave, now }: { now: number;
     <h2>{saved?.title ?? previewDoor.title}</h2>
     {saved ? <>
       <p>{saved.course} {saved.due && " · Due " + saved.due.replace("T", " ")}</p>
+      {!saved.focus?.active && <PlanReview key={saved.id+saved.revision} record={saved} onSave={onSave} busy={busy} setBusy={setBusy}/>}
       <FocusPanel key={saved.id} record={saved} now={now} onSave={onSave} busy={busy} setBusy={setBusy}/>
       {(["brief","rubric"] as const).map(part => <div key={part}>
         <h3>{part === "brief" ? "Assignment brief" : "Marking rubric"}</h3>
