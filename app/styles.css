@@ -106,3 +106,8 @@ input{accent-color:var(--amber)}
 .tutor article{padding:1rem;background:#191917}
 .tutor button:not(.action){background:#24211c;border:1px solid #8eb3b5;color:#c0dcda;border-radius:.3rem;padding:.55rem;cursor:pointer}
 .focus a{color:#b0d9da;text-underline-offset:.22rem}
+.focus .attention{border-bottom:1px solid #605043;padding-bottom:.85rem;margin-bottom:1rem}
+.focus .attention-summary{margin:.75rem 0;padding:.7rem .9rem;background:#19252a;border-left:2px solid #8eb3b5;font-variant-numeric:tabular-nums}
+.focus .attention-summary p{margin:.35rem 0}
+.focus .attention select{width:auto;background:#191917;color:#ffe1ac;border:1px solid #796045;padding:.4rem}
+.focus .attention .session-head{flex-wrap:wrap;gap:.5rem}

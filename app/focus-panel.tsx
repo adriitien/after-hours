@@ -1,3 +1,4 @@
+import {useMonitor,Summary,readBlocks} from "./monitor";
 import {suggest} from "./review-checks";
 import { progress } from "./checkpoints";
 import { useState } from "react";
@@ -28,7 +29,13 @@ export function FocusPanel({reviews,results,record, now, onSave, busy, setBusy}:
   const active = record.focus?.active;
   const history = record.focus?.history ?? [];
   const last = history.at(-1);
-  const total = totals(record.focus, now);
+  const [monitor,setMonitor]=useState(false);
+  const [cooldown,setCooldown]=useState(5);
+  const monitoring=useMonitor(record,now,()=>{
+    if(active && !busy)void apply({type:"pause",id:active.id});
+    else setError("Monitoring stopped. Pause the timer when the current operation finishes.");
+  });
+  const total = totals(record.focus, now,monitoring.live);
   const [goal, setGoal] = useState(last?.next ?? "");
   const [done, setDone] = useState("");
   const [next, setNext] = useState("");
@@ -40,10 +47,19 @@ export function FocusPanel({reviews,results,record, now, onSave, busy, setBusy}:
     setBusy(true);
     setError("");
     try {
+      if(action.type==="start" && monitor)action={...action,monitored:true,cooldown:cooldown*60000};
+      if(active?.monitored && (action.type==="finish"||action.type==="pause")){
+        monitoring.stop();
+        if(action.type==="finish")action={...action,blocks:readBlocks(active.id)};
+      }
       const updated = transition(record, action, Date.now());
       if (updated === record) return;
       await accessDoor(record.doorId, updated);
       onSave(updated);
+      if(active?.monitored && (action.type==="pause" || action.type==="finish"))monitoring.signal(active.id);
+      if(action.type==="start")setMonitor(false);
+      if((action.type==="start" || action.type==="resume") && updated.focus?.active?.monitored)monitoring.connect(updated.focus.active);
+      if(action.type==="finish" && active?.monitored)monitoring.finish(active.id);
       if (action.type === "plan" && action.action.type === "add" && action.action.items.some(item => item.label === label)) setLabel("");
       if (action.type === "finish") {
         setGoal(next.trim());
@@ -58,7 +74,24 @@ export function FocusPanel({reviews,results,record, now, onSave, busy, setBusy}:
     }
   }
 
-  return <fieldset className="focus" disabled={busy}>
+  return <div className="focus">
+    {monitoring.controls}
+    <fieldset disabled={busy}>
+    {!active && <div className="attention">
+      <label><input type="checkbox" checked={monitor} onChange={e=>setMonitor(e.target.checked)}/>Monitor this session</label>
+      {monitor && <>
+        <p>Uses the Windows helper and Chrome extension on localhost port 3000. Active app categories, idle time and active tab title matches stay local. No titles or URLs saved. Close this tab to stop monitoring. Reconnect after a reload.</p>
+        <p>Work and research earn light. Review uncertain time before finishing. A reminder appears after three minutes away.</p>
+        {monitoring.preferences}
+        <label>Repeat reminders every <select value={cooldown} onChange={e=>setCooldown(Number(e.target.value))}>
+          {[3,5,10,15].map(x=><option key={x} value={x}>{x} minutes</option>)}
+        </select></label>
+      </>}
+      {history.some(h=>h.attention) && <details><summary>Focus privacy and learning</summary>
+        <p>{record.focus?.model?.yes??0} productive and {record.focus?.model?.no??0} distraction examples. Personal estimates require four of each. Clear summaries and model without changing earned light or notes.</p>
+        <button className="action" onClick={()=>{if(confirm("Erase focus summaries and the personal model for this assignment?"))void apply({type:"clearAttention"})}}>Clear monitoring data</button>
+      </details>}
+    </div>}
     <div className="session-head">
       <h3>{active ? active.since === null ? "Paused" : "In focus" : "Plan a focus session"}</h3>
       <strong>{clock(total.ms)} total · {total.confirmed} {total.confirmed === 1 ? "goal" : "goals"} reached</strong>
@@ -116,6 +149,7 @@ export function FocusPanel({reviews,results,record, now, onSave, busy, setBusy}:
       <button className="action" disabled={!done.trim()} onClick={() => apply({type:"finish", id:active.id, done, next, confirmed})}>Finish session</button>
     </> : <>
       {last && <article>
+        {last.attention && <Summary data={last.attention} wall={last.finished-last.started}/>}
         <h4>Session recap · {clock(last.duration)}</h4>
         <strong>{last.confirmed ? "Reached" : "In progress"} · {last.goal}</strong>
         <p className="document">{last.done}</p>
@@ -136,10 +170,11 @@ export function FocusPanel({reviews,results,record, now, onSave, busy, setBusy}:
       {history.slice().reverse().map(item => <article key={item.id}>
         <h4>{item.goal} · {clock(item.duration)}</h4>
         <small>{new Date(item.started).toLocaleString()} · {item.confirmed ? "Reached" : "In progress"}</small>
+        {item.attention && <Summary data={item.attention} wall={item.finished-item.started}/>}
         <p className="document">{item.done}</p>
         {reviews.filter(r=>r.session===item.id).map((r,i)=><p key={i}>Review · {r.target.label} · {r.action}</p>)}
         {item.next && <p className="document">Next · {item.next}</p>}
       </article>)}
     </details>}
-  </fieldset>;
+  </fieldset></div>;
 }

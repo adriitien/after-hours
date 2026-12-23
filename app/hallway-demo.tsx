@@ -69,7 +69,13 @@ export default function HallwayDemo() {
     }
   }
 
-  const personalStats = totals(personal?.focus, now);
+  const [credit,setCredit]=useState({id:"",live:0});
+  useEffect(()=>{
+    const receive=(event:Event)=>setCredit((event as CustomEvent).detail);
+    window.addEventListener("focus-credit",receive);
+    return ()=>window.removeEventListener("focus-credit",receive);
+  },[]);
+  const personalStats = totals(personal?.focus, now,credit.id===personal?.focus?.active?.id?credit.live:0);
   const planned = Boolean(personal?.plan?.length);
   const { fraction, percent } = progress(personal?.plan);
   const openness = planned ? fraction : personalStats.confirmed ? 0.61 : 0;
