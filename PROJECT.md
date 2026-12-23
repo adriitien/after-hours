@@ -37,9 +37,11 @@ The shared repository is [adriitien/after-hours](https://github.com/adriitien/af
 
 Run with Node.js 24 using `npm install` then `npm run dev`. To check the production bundle use `npm run build`. The state and storage regression suite runs with `npm test`.
 
-The three state and storage regression tests passed with simulated browser storage reloads. They cover the full flow, draft and quiz persistence, duplicate finish and retry after a failed save. The local environment could not resolve the npm registry, so dependency installation, production build and interactive browser verification remain pending.
+## Verification on 23 December 2026
 
-The local Git checkout is configured with the public repository as origin. Direct Git access could not resolve GitHub and the connected GitHub integration rejected writes, so the foundation is currently local.
+The local main branch and its origin/main tracking reference pointed to commit 7f86a1b. All three storage regression tests passed. After installing dependencies, the Next.js 16.5.3 production build passed compilation, TypeScript checks and static page generation.
+
+A headless Chrome playthrough against the production server verified that the preview door created no session, refreshing restored the prepared session and widened door, and two immediate Finish clicks produced a recap with exactly one lit pool. The recap survived reload. A partially answered quiz retained its selection after reload. The ending restored with the fully open study and one pool. After injecting invalid JSON, the recovery button cleared the demo save and a fresh session started successfully.
 
 ## Hallway artwork and save recovery
 
