@@ -74,3 +74,19 @@ The second door now accepts separate or combined PDFs and pasted text. Select pa
 The npm registry was unreachable. The local browser distribution of pdfjs-dist 5.6.205 is included under public/pdfjs with its Apache licence. Update the main module and worker together. No external PDF service is used.
 
 All six tests and the production build passed. Chrome timed out reaching the loopback server, so the browser check used Playwright routing to serve the production HTML and assets from disk. A generated two-page PDF yielded separate brief and rubric text after page selection. Verified save, separate rubric upload during editing, cancel and reload with the A* session preserved. Live server delivery, scanned documents, complex tables and storage failures still need browser verification.
+
+## Personal focus sessions — 23 December 2026
+
+The second door now supports manual focus sessions. Choose a rubric criterion or type a goal. The clock runs across tab changes, reloads and browser closure until paused or finished. It measures elapsed time and does not detect distractions. Pause before leaving. Session transitions and completed recaps share the assignment's IndexedDB record and revision. Unsaved progress notes and the goal confirmation are held in memory until Finish session.
+
+Every cumulative 15 minutes adds a pool to the personal count, including time carried from short sessions. The personal floor glow appears at the first pool. Confirming a goal on finish widens the door once. There is no inferred completion percentage. Each recap records the user's progress and optional next step, which prefills the next goal. History survives assignment edits. Replacing the assignment clears its history after confirmation. Finish the current session before editing or replacing the assignment. The A* demo remains independent.
+
+Eight automated tests passed. A Chrome check using routed production assets and a simulated clock verified PDF import, starting a session, one pool after 15 minutes, pause across reload, resume, goal confirmation, recap persistence, the next goal and returning to an existing A* session. No live AI, automatic app monitoring or personal quiz is included.
+
+## Personal checkpoint plans — 23 December 2026
+
+Open Create a checkpoint plan in the saved assignment panel. Add a copy of the entered rubric criteria or create individual tasks. Duplicate labels are skipped. Later rubric edits do not overwrite the plan. Each checkpoint has equal weight. The door reveals the study in proportion to completed checkpoints, independent of marks and time. Without a plan, the earlier confirmed-goal behaviour remains.
+
+Use Focus beside an unfinished checkpoint to link it to a session. Confirming that goal at finish saves the recap and completes the checkpoint together. Separate goals do not change the plan. Outside sessions, checking, reopening or removing items updates progress without creating time or history. Replacing an assignment clears its plan. Reaching 100% reveals the full study and leaves the plan editable.
+
+The production build and all ten automated tests passed. Chrome with routed production assets verified adding a criterion and custom task, linked completion, 50% after reload, 100% on manual completion and returning to 50% after reopening a task.

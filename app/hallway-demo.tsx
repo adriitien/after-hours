@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { progress } from "./checkpoints";
+import { totals } from "./focus";
 import { AssignmentPanel } from "./assignment-panel";
 import { accessDoor } from "./import-store";
 import type { RecordV1 } from "./import-model";
@@ -57,7 +59,12 @@ export default function HallwayDemo() {
     }
   }
 
-  const pools = litPools(run);
+  const personalStats = totals(personal?.focus, now);
+  const planned = Boolean(personal?.plan?.length);
+  const { fraction, percent } = progress(personal?.plan);
+  const openness = planned ? fraction : personalStats.confirmed ? 0.61 : 0;
+  const viewingPersonal = door === "preview" && !!personal;
+  const pools = viewingPersonal ? personalStats.pools : litPools(run);
   const seconds = run ? Math.floor(elapsed(run, now) / 1000) : 0;
   const timer = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 
@@ -65,19 +72,21 @@ export default function HallwayDemo() {
     <main>
       <header className="masthead">
         <h1>After Hours</h1>
-        <p className="pool-count" aria-live="polite"><span className={pools ? "spark lit" : "spark"} />{pools} of 1 light pools lit</p>
+        <p className="pool-count" aria-live="polite"><span className={pools ? "spark lit" : "spark"} />{viewingPersonal ? pools + (pools === 1 ? " light pool lit" : " light pools lit") : pools + " of 1 light pools lit"}</p>
       </header>
       <section className="corridor" aria-label="Library hallway">
         <div className="window" aria-hidden="true"><PixelScene scene="hills" /></div>
         <div className="lantern" aria-hidden="true" />
-        <div className={pools ? "floor-pool lit" : "floor-pool"} aria-hidden="true" />
+        <div className={litPools(run) ? "floor-pool lit" : "floor-pool"} aria-hidden="true" />
+        <div className={"floor-pool personal-pool" + (personalStats.pools ? " lit" : "")} aria-hidden="true" />
         <div className="doors">
           <button className={"door playable" + (run?.confirmed ? " widened" : "")} aria-pressed={door !== "preview" && (door === "assignment" || Boolean(run))} disabled={!ready} onClick={() => setDoor("assignment")}>
             <span className={"study-art" + (run?.stage === "ending" ? " fully-open" : "")} aria-hidden="true"><PixelScene scene="study" /></span><span>COMP3411</span><strong>A* Search</strong><small>{run?.stage === "ending" ? "Complete" : run ? "Resume" : "Enter"}</small>
           </button>
-          <button className="door preview" aria-pressed={door === "preview"} onClick={() => setDoor("preview")}>
+          <button className={"door preview" + (personal ? " playable" : "") + (openness ? " widened" : "")} aria-pressed={door === "preview"} onClick={() => setDoor("preview")}>
+            {personal && <span className="study-art" style={{clipPath: "inset(0 0 0 " + 100 * (1 - openness) + "%)"}} aria-hidden="true"><PixelScene scene="study" /></span>}
             <span>{personal ? personal.course || "Personal" : "Future assignment"}</span>
-            <strong>{personal?.title ?? previewDoor.title}</strong><small>{personal ? "Open" : "Preview"}</small>
+            <strong>{personal?.title ?? previewDoor.title}</strong><small>{planned && percent + "% · "}{personal?.focus?.active ? personal.focus.active.since === null ? "Paused" : "In focus" : personal ? "Open" : "Preview"}</small>
           </button>
         </div>
       </section>
@@ -97,7 +106,7 @@ export default function HallwayDemo() {
       <div hidden={door !== "preview"}>
         {loading ? <p>Loading assignment…</p> : failed ?
           <p role="alert">Could not open your assignment. <button className="action" onClick={restoreAssignment}>Retry</button></p> :
-          <AssignmentPanel saved={personal} onSave={setPersonal}/>}
+          <AssignmentPanel now={now} saved={personal} onSave={setPersonal}/>}
       </div>
       {ready && door !== "preview" && (door === "assignment" || run) && (
         <section className="paper" aria-live="polite">

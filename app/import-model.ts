@@ -1,3 +1,6 @@
+import type { Checkpoint } from "./checkpoints";
+import type { Focus } from "./focus";
+
 export type Part = "brief" | "rubric";
 export type Section = { text: string; filename: string; pages: number[]; reviewed: boolean };
 export type Criterion = { label: string; score: string; page: string };
@@ -5,7 +8,7 @@ export type Draft = Record<Part, Section> & {
   title: string; course: string; due: string;
   criteria: Criterion[]; unit: "marks" | "%"; total: string;
 };
-export type RecordV1 = Draft & { version: 1; id: string; revision: number; doorId: string };
+export type RecordV1 = Draft & { plan?: Checkpoint[]; focus?: Focus; version: 1; id: string; revision: number; doorId: string };
 
 export function emptyDraft(): Draft {
   const section = () => ({ text: "", filename: "", pages: [], reviewed: false });
@@ -46,6 +49,8 @@ export function prepare(d: Draft, doorId: string, previous: RecordV1 | null, rep
   const errors = issues(d);
   if (errors.length) throw new Error(errors.join(" "));
   return { ...structuredClone(d), title: d.title.trim(), version: 1, doorId,
+    plan: replace ? undefined : previous?.plan,
+    focus: replace ? undefined : previous?.focus,
     id: previous && !replace ? previous.id : crypto.randomUUID(),
     revision: (previous?.revision ?? 0) + 1 };
 }

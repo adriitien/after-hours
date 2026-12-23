@@ -74,3 +74,20 @@ input{accent-color:var(--amber)}
 .importer .document{white-space:pre-wrap;max-width:80ch}
 .importer .action{margin-right:.5rem}
 .importer small{color:var(--muted)}
+.floor-pool.personal-pool{left:45%;right:5%}
+.importer .focus{background:#191917;border:1px solid #605043;border-radius:.5rem;padding:1rem;margin:1rem 0}
+.focus .session-head h3{border:0;margin:0;padding:0}
+.focus progress{display:block;width:100%;height:.6rem;accent-color:var(--amber);margin:.8rem 0 .2rem}
+.focus .focus-clock{font:2.4rem Georgia,serif;color:var(--amber);font-variant-numeric:tabular-nums}
+.focus article,.focus details{margin-top:1rem;padding:.8rem;border-left:2px solid var(--amber);background:#24211c}
+.focus h4{margin:.8rem 0}
+.focus summary{cursor:pointer}
+@media(max-width:560px){.doors .door.widened{max-width:38vw}}
+.door.preview.playable{filter:none;box-shadow:inset 0 -3px 2px #ffc877,inset 0 0 2rem #0b0e10,0 1rem 1.6rem #080a0b88}
+.focus .checkpoints{border-left-color:#8eb3b5}
+.checkpoints summary{font-weight:600;color:#b8dddc}
+.checkpoint-row{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;padding:.55rem 0;border-top:1px solid #494038}
+.checkpoint-row label{flex:1 1 12rem;min-width:0}
+.checkpoint-row label:has(input:checked){color:#b8dddc;text-decoration:line-through}
+.checkpoint-row .remove{background:none;color:var(--muted);border:none;text-decoration:underline;padding:.55rem}
+.checkpoint-row .action{margin:0}

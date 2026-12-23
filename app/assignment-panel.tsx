@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FocusPanel } from "./focus-panel";
 import { previewDoor } from "./demo-content";
 import { editSection, emptyDraft, issues, prepare, totalWarning, type Draft, type Part, type RecordV1 } from "./import-model";
 import { accessDoor } from "./import-store";
@@ -28,7 +29,7 @@ function provenance(s: Draft[Part]) {
   return s.filename ? s.filename + " · Pages " + s.pages.join(", ") : "Manual entry";
 }
 
-export function AssignmentPanel({ saved, onSave }: {
+export function AssignmentPanel({ saved, onSave, now }: { now: number;
   saved: RecordV1 | null; onSave: (record: RecordV1) => void;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -51,6 +52,7 @@ export function AssignmentPanel({ saved, onSave }: {
     <h2>{saved?.title ?? previewDoor.title}</h2>
     {saved ? <>
       <p>{saved.course} {saved.due && " · Due " + saved.due.replace("T", " ")}</p>
+      <FocusPanel key={saved.id} record={saved} now={now} onSave={onSave} busy={busy} setBusy={setBusy}/>
       {(["brief","rubric"] as const).map(part => <div key={part}>
         <h3>{part === "brief" ? "Assignment brief" : "Marking rubric"}</h3>
         <small>{provenance(saved[part])}</small>
@@ -58,9 +60,9 @@ export function AssignmentPanel({ saved, onSave }: {
       </div>)}
       {saved.criteria.map((c,i) => <p key={i}>{c.label} {c.score && c.score + saved.unit} {c.page && " · p. " + c.page}</p>)}
       <p>{totalWarning(saved)}</p>
-      <button className="action" onClick={() => {setReplace(false); setDraft(saved);}}>Edit assignment</button>
+      <button disabled={busy || !!saved.focus?.active} className="action" onClick={() => {setReplace(false); setDraft(saved);}}>Edit assignment</button>
     </> : <p>This room is available for your assignment. A* Search is across the hall.</p>}
-    <button className="action" onClick={() => {setReplace(!!saved); setDraft(emptyDraft());}}>
+    <button disabled={busy || !!saved?.focus?.active} className="action" onClick={() => {setReplace(!!saved); setDraft(emptyDraft());}}>
       {saved ? "Replace assignment" : "Import assignment"}
     </button>
   </section>;
@@ -89,7 +91,7 @@ export function AssignmentPanel({ saved, onSave }: {
   }
   async function save() {
     if (busy || issues(d).length) return;
-    if (replace && !confirm("Replace the saved assignment and its reviewed text?")) return;
+    if (replace && !confirm("Replace this assignment and delete its saved text and focus history?")) return;
     setBusy(true);
     try {
       const record = prepare(d, previewDoor.id, saved, replace);
