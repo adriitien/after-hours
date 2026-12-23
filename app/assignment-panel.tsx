@@ -1,3 +1,4 @@
+import { ReviewPanel } from "./review-panel";
 import { PlanReview } from "./plan-review";
 import { useEffect, useRef, useState } from "react";
 import { FocusPanel } from "./focus-panel";
@@ -33,6 +34,8 @@ function provenance(s: Draft[Part]) {
 export function AssignmentPanel({ saved, onSave, now }: { now: number;
   saved: RecordV1 | null; onSave: (record: RecordV1) => void;
 }) {
+  const [reviews,setReviews]=useState<import("./reviewer").Result[]>([]);
+  const [results,setResults]=useState<import("./reviewer").Result[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,7 +57,8 @@ export function AssignmentPanel({ saved, onSave, now }: { now: number;
     {saved ? <>
       <p>{saved.course} {saved.due && " · Due " + saved.due.replace("T", " ")}</p>
       {!saved.focus?.active && <PlanReview key={saved.id+saved.revision} record={saved} onSave={onSave} busy={busy} setBusy={setBusy}/>}
-      <FocusPanel key={saved.id} record={saved} now={now} onSave={onSave} busy={busy} setBusy={setBusy}/>
+      <ReviewPanel key={"review"+saved.id} record={saved} busy={busy} setBusy={setBusy} onResults={setResults} onHistory={setReviews}/>
+      <FocusPanel reviews={reviews} results={results} key={saved.id} record={saved} now={now} onSave={onSave} busy={busy} setBusy={setBusy}/>
       {(["brief","rubric"] as const).map(part => <div key={part}>
         <h3>{part === "brief" ? "Assignment brief" : "Marking rubric"}</h3>
         <small>{provenance(saved[part])}</small>
@@ -93,7 +97,7 @@ export function AssignmentPanel({ saved, onSave, now }: { now: number;
   }
   async function save() {
     if (busy || issues(d).length) return;
-    if (replace && !confirm("Replace this assignment and delete its saved text and focus history?")) return;
+    if (replace && !confirm("Replace this assignment and delete its saved text, work revisions, reviews and focus history?")) return;
     setBusy(true);
     try {
       const record = prepare(d, previewDoor.id, saved, replace);

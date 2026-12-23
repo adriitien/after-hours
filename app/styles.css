@@ -95,3 +95,9 @@ input{accent-color:var(--amber)}
 .planner article{border-top:1px solid #605043;padding:1rem 0;margin:1rem 0}
 .planner label,.task-info{display:block;margin:.6rem 0}
 .planner button{margin:.35rem .5rem .35rem 0}
+.review{margin:1.2rem 0;padding:1rem;background:#24211c;border-left:2px solid #8eb3b5;overflow-wrap:anywhere}
+.review summary{cursor:pointer;color:var(--amber);padding:.4rem 0}
+.review select{max-width:100%;padding:.5rem;background:#161719;color:inherit}
+.review article{border-top:1px solid #635142;margin:1rem 0;padding:.6rem 0}
+.review .document{max-height:18rem;overflow:auto;font: .92rem/1.55 monospace}
+.review button{margin:.45rem .5rem .45rem 0}

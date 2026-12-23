@@ -1,3 +1,4 @@
+import {suggest} from "./review-checks";
 import { progress } from "./checkpoints";
 import { useState } from "react";
 import { duration, totals, transition, type FocusAction } from "./focus";
@@ -8,12 +9,14 @@ function clock(ms: number) {
   return Math.floor(ms / 60000) + ":" + String(Math.floor(ms / 1000) % 60).padStart(2, "0");
 }
 
-export function FocusPanel({record, now, onSave, busy, setBusy}: {
+export function FocusPanel({reviews,results,record, now, onSave, busy, setBusy}: {
+  reviews:import("./reviewer").Result[];
+  results:import("./reviewer").Result[];
   record: RecordV1; now: number; onSave: (record: RecordV1) => void;
   busy: boolean; setBusy: (value: boolean) => void;
 }) {
   const plan = record.plan ?? [];
-  const ready = plan.find(t=>!t.complete && t.detail && t.detail.after.every(id=>!plan.some(x=>x.id===id && !x.complete)));
+  const ready = results.length ? suggest(plan,results) : plan.find(t=>!t.complete && t.detail && t.detail.after.every(id=>!plan.some(x=>x.id===id && !x.complete)));
   const {count, percent} = progress(plan);
   const [label, setLabel] = useState("");
   const exists = (value: string) => plan.some(item => item.label.toLowerCase() === value.trim().toLowerCase());
@@ -69,7 +72,7 @@ export function FocusPanel({record, now, onSave, busy, setBusy}: {
       {plan.map(item => <div key={item.id} className="checkpoint-row">
         <label><input type="checkbox" checked={item.complete} disabled={!!active}
           onChange={e => apply({type:"plan",action:{type:"check",id:item.id,complete:e.target.checked}})}/>
-          {item.id===ready?.id && <strong>Suggested next · </strong>}{item.label}
+          {item.id===ready?.id && <strong>{results.length?"Review suggestion":"Suggested next"} · </strong>}{item.label}
           {item.detail && <small className="task-info">{item.detail.minutes} min · {["","Easy","Medium","Hard"][item.detail.difficulty]}
             {item.detail.score!==null && " · "+item.detail.score+" "+item.detail.unit}
             {" · "+item.detail.source+" at acceptance · "+item.detail.quote}
@@ -116,6 +119,7 @@ export function FocusPanel({record, now, onSave, busy, setBusy}: {
         <h4>Session recap · {clock(last.duration)}</h4>
         <strong>{last.confirmed ? "Reached" : "In progress"} · {last.goal}</strong>
         <p className="document">{last.done}</p>
+        {reviews.filter(r=>r.session===last.id).map((r,i)=><p key={i}>Review · {r.target.label} · {r.action}</p>)}
         {last.next && <p className="document">Next · {last.next}</p>}
       </article>}
       {plan.length > 0 && <p>Choose Focus beside a checkpoint to work on it, or start a separate goal below.</p>}
@@ -132,6 +136,7 @@ export function FocusPanel({record, now, onSave, busy, setBusy}: {
         <h4>{item.goal} · {clock(item.duration)}</h4>
         <small>{new Date(item.started).toLocaleString()} · {item.confirmed ? "Reached" : "In progress"}</small>
         <p className="document">{item.done}</p>
+        {reviews.filter(r=>r.session===item.id).map((r,i)=><p key={i}>Review · {r.target.label} · {r.action}</p>)}
         {item.next && <p className="document">Next · {item.next}</p>}
       </article>)}
     </details>}
