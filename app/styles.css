@@ -60,6 +60,7 @@ input{accent-color:var(--amber)}
   .window{left:8%;top:4%;width:27%;height:22%}
   .doors{padding-top:6rem}
 }
+.hallway-hidden .window::before,.hallway-hidden .lantern{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.window::before,.lantern{animation:none}}
 .door.preview strong,.door.preview span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .importer{overflow-wrap:anywhere}
@@ -111,3 +112,16 @@ input{accent-color:var(--amber)}
 .focus .attention-summary p{margin:.35rem 0}
 .focus .attention select{width:auto;background:#191917;color:#ffe1ac;border:1px solid #796045;padding:.4rem}
 .focus .attention .session-head{flex-wrap:wrap;gap:.5rem}
+
+.local-ai,.backups{margin-top:1rem;color:var(--muted)}
+.local-ai summary{color:#b8dddc;cursor:pointer}
+.local-ai[open]{border-left:2px solid var(--amber);padding:1rem;background:#191e21}
+.local-ai label,.local-ai [role=status]{color:var(--ink)}
+.local-ai code{overflow-wrap:anywhere}
+.backup-link{background:none;border:0;padding:.5rem 0;color:#b8dddc;text-decoration:underline;text-underline-offset:.25rem;cursor:pointer}
+.backups dialog{color:var(--ink);background:#191e21;border:1px solid #65543d;border-radius:.6rem;width:min(34rem,94vw);padding:1.5rem;overflow-wrap:anywhere}
+.backups dialog::backdrop{background:#070909cc}
+.backups fieldset{border:0;padding:0;margin:0;min-width:0}
+.backups hr{border:0;border-top:1px solid #65543d;margin:1.4rem 0}
+.backups input{display:block;margin:.6rem 0;max-width:100%}
+.backups [role=status]{color:var(--amber)}

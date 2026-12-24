@@ -7,6 +7,10 @@ import { AssignmentPanel } from "./assignment-panel";
 import {profile} from "./learning";
 import { accessDoor, learning } from "./import-store";
 import type { RecordV1 } from "./import-model";
+import {desktop,pauseInterrupted,rememberClock,savedClock} from "./desktop-session";
+import {readBlocks} from "./monitor";
+import { OllamaPanel } from "./ollama-panel";
+import { BackupPanel } from "./backup-panel";
 import { PixelScene } from "./pixel-scene";
 import { assignment, previewDoor } from "./demo-content";
 import { blockMs, dispatch, elapsed, litPools, loadRun, storageKey, type Action, type Run } from "./demo-state";
@@ -18,9 +22,24 @@ export default function HallwayDemo() {
   function restoreAssignment() {
     setLoading(true);
     setFailed(false);
-    accessDoor(previewDoor.id).then(setPersonal).catch(() => setFailed(true)).finally(() => setLoading(false));
+    accessDoor(previewDoor.id).then(async record=>{
+      const active=record?.focus?.active;
+      if(record && active && active.since!==null && desktop()){
+        let observed=0;
+        if(active.monitored){
+          // A damaged interval log must not lock the user out of the assignment.
+          // The monitor panel keeps the log and offers its existing reset control.
+          try{observed=readBlocks(active.id).at(-1)?.end??0}catch{}
+        }
+        const paused=pauseInterrupted(record,savedClock(),observed,Date.now());
+        await accessDoor(previewDoor.id,paused);
+        setPersonal(paused);
+      }else setPersonal(record);
+    }).catch(() => setFailed(true)).finally(() => setLoading(false));
   }
   useEffect(restoreAssignment, []);
+  useEffect(()=>rememberClock(personal?.focus?.active),[personal?.focus?.active]);
+  useEffect(()=>{desktop()?.postMessage({channel:"after-hours-ready"})},[]);
   const [run, setRun] = useState<Run | null>(null);
   const [ready, setReady] = useState(false);
   const [door, setDoor] = useState<"assignment" | "preview" | null>(null);
@@ -51,11 +70,21 @@ export default function HallwayDemo() {
       if (event.key === storageKey || event.key === null) restore();
     }
     restore();
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    // Timers use persisted timestamps. A hidden hallway needs no display ticks.
+    let timer: number | undefined;
+    function visibility() {
+      window.clearInterval(timer);
+      document.documentElement.classList.toggle("hallway-hidden", document.hidden);
+      setNow(Date.now());
+      if (!document.hidden) timer = window.setInterval(() => setNow(Date.now()), 1000);
+    }
+    visibility();
+    document.addEventListener("visibilitychange", visibility);
     window.addEventListener("storage", sync);
     return () => {
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", visibility);
+      document.documentElement.classList.remove("hallway-hidden");
       window.removeEventListener("storage", sync);
     };
   }, []);
@@ -174,6 +203,8 @@ export default function HallwayDemo() {
           </div>}
         </section>
       )}
+      <OllamaPanel />
+      <BackupPanel />
     </main>
   );
 }

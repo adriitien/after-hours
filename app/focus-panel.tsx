@@ -1,3 +1,4 @@
+import {desktop} from "./desktop-session";
 import {useMonitor,Summary,readBlocks} from "./monitor";
 import {suggest} from "./review-checks";
 import { progress } from "./checkpoints";
@@ -58,7 +59,7 @@ export function FocusPanel({reviews,results,record, now, onSave, busy, setBusy}:
       onSave(updated);
       if(active?.monitored && (action.type==="pause" || action.type==="finish"))monitoring.signal(active.id);
       if(action.type==="start")setMonitor(false);
-      if((action.type==="start" || action.type==="resume") && updated.focus?.active?.monitored)monitoring.connect(updated.focus.active);
+      if((action.type==="start" || (action.type==="resume" && !desktop())) && updated.focus?.active?.monitored)monitoring.connect(updated.focus.active);
       if(action.type==="finish" && active?.monitored)monitoring.finish(active.id);
       if (action.type === "plan" && action.action.type === "add" && action.action.items.some(item => item.label === label)) setLabel("");
       if (action.type === "finish") {
@@ -140,7 +141,8 @@ export function FocusPanel({reviews,results,record, now, onSave, busy, setBusy}:
           {active.since === null ? "Resume timer" : "Pause timer"}
         </button>
       </div>
-      <p>Pause for breaks. The timer keeps running even when you close this tab. Notes save when you finish.</p>
+      <p>{desktop()?"The timer runs in the tray. Quitting or reloading pauses it.":"Pause for breaks. The timer keeps running even when you close this tab."} Notes save when you finish.</p>
+      {desktop()&&active.monitored&&active.since===null&&<p>Resume the timer, then choose Connect monitor to opt back in.</p>}
       <div className="fields">
         <label>What did you work on?<textarea rows={3} value={done} onChange={e => setDone(e.target.value)}/></label>
         <label>What's left for next time? (optional)<textarea rows={3} value={next} onChange={e => setNext(e.target.value)}/></label>

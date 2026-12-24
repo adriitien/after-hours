@@ -100,6 +100,7 @@ export function useMonitor(record:RecordV1,now:number,pause:()=>void){
       const m=e.data;
       if(e.source!==window || e.origin!==location.origin || m?.channel!=="after-hours-response" || m.id!==id)return;
       if(m.type==="offline"){stop();setStatus(offline);return}
+      if(m.type==="pair"){setStatus("Click After Hours · Focus in Chrome’s Extensions menu within 60 seconds.");watch(60000);return}
       if(m.type==="ready"){setStatus("Confirm monitoring in Windows");watch(60000);return}
       if(m.type==="pause"){stop();pauseRef.current();return}
       if(m.type==="research"){

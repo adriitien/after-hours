@@ -1,4 +1,4 @@
-import {model} from "./local-analysis.ts";
+import {model,localChat} from "./ollama.ts";
 import {rank,split,type Passage,type Work} from "./reviewer.ts";
 import type {Completion} from "./focus";
 import type {RecordV1} from "./import-model";
@@ -15,7 +15,7 @@ export function retrieve(r:RecordV1,s?:Completion,w?:Work,topic=""){
 
 const str={type:"string"};
 async function ask<T extends Record<string,object>>(instruction:string,input:unknown,fields:T,signal:AbortSignal){
-  const response=await fetch("http://127.0.0.1:11434/api/chat",{
+  const response=await localChat({
     signal:AbortSignal.any([signal,AbortSignal.timeout(360000)]),method:"POST",redirect:"error",
     credentials:"omit",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({model,stream:false,think:false,keep_alive:"2m",

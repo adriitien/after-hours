@@ -13,15 +13,19 @@ const path=require("node:path");
  const worker=browser.serviceWorkers()[0]??await browser.waitForEvent("serviceworker",{timeout:12000});
  console.log("Unpacked extension",worker.url());
  if(process.argv.includes("--native")){
-   const response=await worker.evaluate(()=>new Promise(resolve=>{
-     const port=chrome.runtime.connectNative("local.after_hours.focus");
+   const hosts=["local.after_hours.focus"];
+   if(process.argv.includes("--desktop"))hosts.push("local.after_hours.desktop");
+   for(const host of hosts){
+   const response=await worker.evaluate(host=>new Promise(resolve=>{
+     const port=chrome.runtime.connectNative(host);
      port.onDisconnect.addListener(()=>resolve(chrome.runtime.lastError?.message??"closed"));
      port.onMessage.addListener(m=>{resolve(m.type);port.disconnect()});
      port.postMessage({type:"ping"});
      setTimeout(()=>resolve("timeout"),7000);
-   }));
-   assert.equal(response,"pong");
-   console.log("Real native messaging round trip passed without starting monitoring");
+   }),host);
+   assert.equal(response,"pong",host);
+   console.log(host,"round trip passed without starting monitoring");
+   }
  }
  await worker.evaluate(()=>{
    globalThis.events=[];globalThis.acks=[];
@@ -124,6 +128,8 @@ const path=require("node:path");
  await p.getByText(/Monitoring off. Check/).waitFor();
  await p.getByLabel("What did you work on?").fill("Solved the queue");
  await click("Finish session");
+ // The live summary also shows the correction while the IndexedDB write is pending.
+ await p.getByText("Focus privacy and learning").waitFor();
  await p.getByText(/Corrections 1/).first().waitFor();
  assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith("after-hours-focus-")).length),0);
  await p.getByText("Focus privacy and learning").click();

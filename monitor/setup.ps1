@@ -9,7 +9,7 @@ if($Remove){
 }
 New-Item -ItemType Directory -Force -Path $bin | Out-Null
 $exe=Join-Path $bin 'Focus.exe'
-& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /r:System.Web.Extensions.dll "/out:$exe" "$PSScriptRoot\Focus.cs"
+& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /r:System.Web.Extensions.dll "/out:$exe" "$PSScriptRoot\Focus.cs" "$PSScriptRoot\SessionPipe.cs"
 if($LASTEXITCODE){throw 'Companion build failed'}
 if(!$ExtensionId){Write-Output 'Built companion only. Load monitor/extension in Chrome and rerun with -ExtensionId.';return}
 if((Test-Path $key) -and (Get-Item $key).GetValue('') -ne $manifest){throw 'Another registration already exists'}

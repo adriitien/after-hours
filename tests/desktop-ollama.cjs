@@ -1,0 +1,75 @@
+// Isolated WebView. Default checks only inspect the service. --live sends synthetic text.
+const {webview}=require("../desktop/probe.cjs");
+const assert=require("node:assert/strict");
+webview(false,async p=>{
+  p.setDefaultTimeout(18000);
+  const click=name=>p.getByRole("button",{name,exact:true}).click();
+  await p.locator(".local-ai summary").click();
+  const toggle=p.getByLabel(/Start Ollama when/);
+  assert.equal(await toggle.isChecked(),false);
+  await click("Check availability");
+  const status=await p.locator(".local-ai [role=status]").innerText();
+  console.log(status);
+  assert.match(status,/existing Ollama service/);
+  await toggle.check();
+  await p.reload();
+  await p.locator(".local-ai summary").click();
+  assert.equal(await toggle.isChecked(),true);
+  await toggle.uncheck();
+  const rejected=await p.evaluate(()=>new Promise(resolve=>{
+    const id=crypto.randomUUID(),api=window.chrome.webview;
+    api.addEventListener("message",e=>{if(e.data.id===id)resolve(e.data.error)});
+    api.postMessage({channel:"after-hours-ai",action:"chat",id,body:'{"model":"other"}'});
+    setTimeout(()=>resolve("timeout"),7000);
+  }));
+  assert.match(rejected,/Invalid desktop AI request/);
+  console.log("Opt-in preference and invalid model rejection passed");
+  if(!process.argv.includes("--live")&&!process.argv.includes("--work"))return;
+  await p.locator(".door.preview").click();
+  await click("Import assignment");
+  await p.getByLabel("Assignment title").fill("Safe division");
+  await p.getByLabel("Assignment brief text").fill("Return zero for an empty list before dividing by the list length. Otherwise return the sum divided by the length.");
+  await p.getByLabel("Marking rubric text").fill("Explain why checking for an empty list avoids division by zero.");
+  await click("Add criterion");
+  await p.getByLabel("Criterion",{exact:true}).fill("Explain why checking for an empty list avoids division by zero.");
+  for(const box of await p.getByLabel(/I checked/).all())await box.check();
+  await click("Save to door");
+  if(process.argv.includes("--work")){
+    await p.locator(".planner > summary").click();
+    let start=Date.now();
+    await click("Fast local analysis");
+    await p.locator(".planner article, .planner [role=alert]").first().waitFor({timeout:380000});
+    console.log("Synthetic planning:",(Date.now()-start)/1000,"seconds",await p.locator(".planner article").count(),"items");
+    assert.ok(await p.locator(".planner article").count(),await p.locator(".planner").innerText());
+    assert.equal(await p.locator(".planner article").getByText(/unmatched/).count(),0);
+    await click("Discard draft");
+    await p.locator(".review > summary").click();
+    await p.locator(".review input").setInputFiles({name:"mean.py",mimeType:"text/plain",buffer:Buffer.from(
+      "def mean(xs):\n    # An empty list has length zero, so return before division to avoid dividing by zero.\n    if not xs: return 0\n    return sum(xs) / len(xs)")});
+    await click("Save as new revision");
+    start=Date.now();
+    await click("Review selected item");
+    await p.locator(".review article, .review [role=alert]").first().waitFor({timeout:380000});
+    assert.equal(await p.locator(".review article").count(),1,await p.locator(".review").innerText());
+    console.log("Synthetic review:",(Date.now()-start)/1000,"seconds",await p.locator(".review article h4").innerText());
+    assert.equal(await p.locator(".review article details").count(),2);
+    await p.reload();
+    await p.locator(".door.preview").click();
+    await p.locator(".review > summary").click();
+    await p.locator(".review article").waitFor();
+    if(!process.argv.includes("--live"))return;
+  }
+  const desk=p.locator("#practice");
+  await desk.locator("summary").click();
+  await p.getByLabel("Practice mode").selectOption("Tutor");
+  await p.getByLabel("Ask about").fill("Why check the empty list first? Answer briefly.");
+  const start=Date.now();
+  await click("Explain with Qwen");
+  const outcome=desk.locator("article, [role=alert]").first();
+  await outcome.waitFor({timeout:380000});
+  const reply=await outcome.innerText();
+  console.log("Synthetic tutor:",(Date.now()-start)/1000,"seconds",reply.slice(0,340));
+  assert.equal(await desk.getByRole("alert").count(),0);
+  assert.match(reply,/division|divid/i);
+  assert.ok(await desk.locator("article strong").count());
+}).catch(e=>{console.error(e);process.exitCode=1});

@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Web.Script.Serialization;
@@ -12,7 +13,9 @@ class Focus : ApplicationContext {
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out uint id);
   [StructLayout(LayoutKind.Sequential)] struct Input {public uint size,time;}
   [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref Input info);
-  static string Sample(){
+  int desktopPid;
+  NamedPipeClientStream desktop;
+  string Sample(){
     var input=new Input{size=8};
     if(!GetLastInputInfo(ref input))return "other";
     if(unchecked((uint)Environment.TickCount-input.time)>=180000)return "away";
@@ -21,6 +24,7 @@ class Focus : ApplicationContext {
     if(window==IntPtr.Zero || GetWindowThreadProcessId(window,out id)==0)return "other";
     try{
       using(var process=Process.GetProcessById((int)id)){
+        if(id==desktopPid)return "study";
         switch(process.ProcessName.ToLowerInvariant()){
           case "chrome":return "chrome";
           case "code":case "devenv":case "pycharm64":case "idea64":case "rstudio":return "editor";
@@ -31,7 +35,7 @@ class Focus : ApplicationContext {
       }
     }catch{return "other";}
   }
-  public class Command {public string type{get;set;} public bool remind{get;set;} public bool clear{get;set;} public int minutes{get;set;}}
+  public class Command {public string source{get;set;} public int match{get;set;} public string type{get;set;} public bool remind{get;set;} public bool clear{get;set;} public int minutes{get;set;}}
   readonly BinaryWriter output=new BinaryWriter(Console.OpenStandardOutput());
   readonly JavaScriptSerializer json=new JavaScriptSerializer();
   readonly Control dispatcher=new Control();
@@ -44,6 +48,10 @@ class Focus : ApplicationContext {
   Form card;
   bool started,closed;
   void Send(object value){
+    if(desktop==null){ToChrome(value);return;}
+    try{SessionPipe.Write(desktop,json.Serialize(value));}catch{Stop();}
+  }
+  void ToChrome(object value){
     if(closed)return;
     try{
       byte[] bytes=System.Text.Encoding.UTF8.GetBytes(json.Serialize(value));
@@ -74,6 +82,25 @@ class Focus : ApplicationContext {
     }
     card.Show();
   }
+  void Pair(){
+    desktop=new NamedPipeClientStream(".",SessionPipe.Name,PipeDirection.InOut,PipeOptions.Asynchronous,
+      System.Security.Principal.TokenImpersonationLevel.Identification);
+    desktop.Connect(1500);
+    desktopPid=SessionPipe.Verify(desktop,false);
+    var start=json.DeserializeObject(SessionPipe.Read(desktop,65536));
+    ToChrome(new {type="preferences",settings=start});
+    new Thread(()=>{
+      try{
+        while(true){
+          var ack=new JavaScriptSerializer().Deserialize<Command>(SessionPipe.Read(desktop,1024));
+          if(ack.type!="ack")break;
+          dispatcher.BeginInvoke((Action)(()=>Handle(ack)));
+        }
+      }catch{}
+      Environment.Exit(0);
+    }){IsBackground=true}.Start();
+    Handle(new Command{type="start"});
+  }
   void Handle(Command c){
     if(closed)return;
     if(!started && c.type=="ping"){Send(new {type="pong"});return;}
@@ -92,7 +119,9 @@ class Focus : ApplicationContext {
   }
   void Tick(){
     if(lease.ElapsedMilliseconds>12000){Stop();return;}
-    Send(new {type="sample",source=Sample()});
+    var source=Sample();
+    if(desktop==null || source=="chrome")ToChrome(new {type="sample",source});
+    else Send(new {type="sample",source,match=0});
   }
   void Read(){
     try{
@@ -101,7 +130,14 @@ class Focus : ApplicationContext {
           int length=reader.ReadInt32();
           if(length<1 || length>1024)break;
           var cmd=json.Deserialize<Command>(System.Text.Encoding.UTF8.GetString(reader.ReadBytes(length)));
-          dispatcher.BeginInvoke((Action)(()=>Handle(cmd)));
+          dispatcher.BeginInvoke((Action)(()=>{
+            if(desktop!=null){
+              if(timer.Enabled && cmd.type=="signal" && cmd.match>=0 && cmd.match<=2)
+                Send(new {type="sample",source=cmd.source,match=cmd.match});
+            }else if(!started && cmd.type=="desktop"){
+              try{Pair();}catch{Stop();}
+            }else Handle(cmd);
+          }));
         }
       }
     }catch{}

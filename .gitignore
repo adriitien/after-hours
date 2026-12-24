@@ -5,3 +5,5 @@ out/
 next-env.d.ts
 .env*
 /monitor/bin/
+/desktop/bin/
+/desktop/dist/

@@ -1,6 +1,6 @@
 import { issues, type RecordV1 } from "./import-model";
 
-function openDatabase(): Promise<IDBDatabase> {
+export function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("after-hours-assignments", 3);
     request.onupgradeneeded = event => {
